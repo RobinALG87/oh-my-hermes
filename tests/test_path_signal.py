@@ -75,6 +75,23 @@ class PathGlobMatchingTests(unittest.TestCase):
             ),
             "charts/**",
         )
+        self.assertEqual(
+            matching_path_glob(
+                normalized_phrase(r"fix C:\repo\charts\api\values.yaml"),
+                ("charts/**",),
+            ),
+            "charts/**",
+        )
+
+    def test_literal_backslash_escapes_are_not_path_mentions(self) -> None:
+        self.assertEqual(
+            path_mentions(normalized_phrase(r"clean up the ai slop emails in my inbox containing \n")),
+            (),
+        )
+        self.assertEqual(
+            path_mentions(normalized_phrase(r"strip \r\n and \t from text")),
+            (),
+        )
 
 
 class PathSignalRoutingTests(unittest.TestCase):

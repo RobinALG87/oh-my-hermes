@@ -9,6 +9,7 @@ them, adds nothing.
 
 from __future__ import annotations
 
+import re
 from fnmatch import fnmatchcase
 
 PATH_GLOB_SCORE = 20
@@ -18,6 +19,17 @@ PATH_GLOB_SCORE = 20
 # and dot-directories (`.env`, `.github/workflows/ci.yml`) stay intact.
 _PATH_EDGE_CHARACTERS = "`'\"()[]{}<>,;:!?"
 _PATH_TRAILING_CHARACTERS = f"{_PATH_EDGE_CHARACTERS}."
+_ESCAPE_SEQUENCE_RE = re.compile(r"^(?:\\[abfnrtv0\\])+$")
+
+
+def _normalize_windows_separators(word: str) -> str:
+    """Turn Windows path separators into `/`, leaving literal escapes alone."""
+
+    if "\\" not in word or _ESCAPE_SEQUENCE_RE.fullmatch(word):
+        return word
+    if word.startswith("\\\\") or not word.startswith("\\"):
+        return word.replace("\\", "/")
+    return word
 
 
 def path_mentions(normalized_query: str) -> tuple[str, ...]:
@@ -26,7 +38,7 @@ def path_mentions(normalized_query: str) -> tuple[str, ...]:
     mentions: list[str] = []
     for word in normalized_query.split():
         word = word.lstrip(_PATH_EDGE_CHARACTERS).rstrip(_PATH_TRAILING_CHARACTERS)
-        word = word.replace("\\", "/")
+        word = _normalize_windows_separators(word)
         if "/" in word or "." in word:
             mentions.append(word)
     return tuple(mentions)
